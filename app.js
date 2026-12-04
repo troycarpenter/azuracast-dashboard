@@ -17,6 +17,7 @@ let stations = [];
 let fullView = false;
 let audioPlayer = null;
 let activeStation = null;
+let needsLiveResync = false;
 let requestStation = null;
 let requestPage = 1;
 let requestRows = 25;
@@ -650,11 +651,14 @@ function togglePlayback(index) {
                 .catch(console.error);
         }
         else {
+            needsLiveResync = true;
             audioPlayer.pause();
         }
         return;
     }
 
+    // Selecting another station ends the previous station's resync state.
+    needsLiveResync = false;
     audioPlayer.pause();
 
     audioPlayer.src =
@@ -690,7 +694,7 @@ function goLive(index) {
         !station ||
         !station.streamUrl ||
         activeStation !== index ||
-        !audioPlayer.paused
+        !needsLiveResync
     ) {
         return;
     }
@@ -703,6 +707,7 @@ function goLive(index) {
     audioPlayer
         .play()
         .then(() => {
+            needsLiveResync = false;
             anchorPlaybackClock(station);
             renderDashboard();
         })
@@ -846,9 +851,7 @@ function renderDashboard() {
             getNext(station);
 
         const playing =
-            activeStation === index &&
-            audioPlayer &&
-            !audioPlayer.paused
+            activeStation === index
             ? "playing"
             : "";
 
@@ -896,8 +899,7 @@ onclick="togglePlayback(${index})">
 </button>
 ${
     activeStation === index &&
-    audioPlayer &&
-    audioPlayer.paused
+    needsLiveResync
     ?
     `<button
 class="go-live-button"
@@ -938,8 +940,7 @@ ${renderHistory(station)}
 
     if (
         activeStation !== null &&
-        audioPlayer &&
-        audioPlayer.paused
+        needsLiveResync
     ) {
         dashboard.innerHTML += `
 <div class="go-live-help">
