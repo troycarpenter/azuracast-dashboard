@@ -7,11 +7,12 @@ The dashboard provides:
 - Station selection and playback
 - Compact and full views
 - Current song, artist, artwork, progress, and next track
-- Song history
-- Song requests
+- Song history (in full view)
+- Song requests (in full view)
 - Real-time now-playing updates using AzuraCast's SSE feed
 - Accurate per-track elapsed time for live streams
 - Browser Media Session integration for compatible devices and vehicle head units
+- A "Go-Live" button to resync audio and metadata after pausing
 
 ## Requirements
 
