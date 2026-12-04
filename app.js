@@ -17,6 +17,7 @@ let stations = [];
 let fullView = false;
 let audioPlayer = null;
 let activeStation = null;
+let needsLiveResync = false;
 let requestStation = null;
 let requestPage = 1;
 let requestRows = 25;
@@ -650,11 +651,14 @@ function togglePlayback(index) {
                 .catch(console.error);
         }
         else {
+            needsLiveResync = true;
             audioPlayer.pause();
         }
         return;
     }
 
+    // Selecting another station ends the previous station's resync state.
+    needsLiveResync = false;
     audioPlayer.pause();
 
     audioPlayer.src =
@@ -676,6 +680,43 @@ function togglePlayback(index) {
                 "Playback failed:",
                 error
             );
+        });
+}
+
+// Reloads the active stream from its live edge instead of resuming
+// audio that may have accumulated in the browser's paused buffer.
+function goLive(index) {
+    const station =
+        stations[index];
+
+    if (
+        !audioPlayer ||
+        !station ||
+        !station.streamUrl ||
+        activeStation !== index ||
+        !needsLiveResync
+    ) {
+        return;
+    }
+
+    audioPlayer.pause();
+    audioPlayer.src =
+        station.streamUrl;
+    audioPlayer.load();
+
+    audioPlayer
+        .play()
+        .then(() => {
+            needsLiveResync = false;
+            anchorPlaybackClock(station);
+            renderDashboard();
+        })
+        .catch(error => {
+            console.error(
+                "Go Live failed:",
+                error
+            );
+            renderDashboard();
         });
 }
 
@@ -810,9 +851,7 @@ function renderDashboard() {
             getNext(station);
 
         const playing =
-            activeStation === index &&
-            audioPlayer &&
-            !audioPlayer.paused
+            activeStation === index
             ? "playing"
             : "";
 
@@ -853,11 +892,25 @@ next
 "Next: None"
 }
 </div>
+<div class="playback-controls">
 <button
 class="listen"
 onclick="togglePlayback(${index})">
 ▶ Play
 </button>
+${
+    activeStation === index &&
+    needsLiveResync
+    ?
+    `<button
+class="go-live-button"
+onclick="goLive(${index})">
+Go Live
+</button>`
+    :
+    ""
+}
+</div>
 ${
 fullView
 ?
@@ -886,6 +939,17 @@ ${renderHistory(station)}
 `;
 
     });
+
+    if (
+        activeStation !== null &&
+        needsLiveResync
+    ) {
+        dashboard.innerHTML += `
+<div class="go-live-help">
+Your stream may be behind the live broadcast. Select <strong>Go Live</strong> to reconnect and hear what's playing now.
+</div>
+`;
+    }
 
     updatePlayButtons();
     updateViewButtons();
