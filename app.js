@@ -944,7 +944,7 @@ ${renderHistory(station)}
     ) {
         dashboard.innerHTML += `
 <div class="go-live-help">
-Your stream has been paused and may be behind the live broadcast. Select <strong>Go Live</strong> to reconnect and hear what's playing now.
+Your stream may be behind the live broadcast. Select <strong>Go Live</strong> to reconnect and hear what's playing now.
 </div>
 `;
     }
