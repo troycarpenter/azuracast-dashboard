@@ -892,6 +892,7 @@ next
 "Next: None"
 }
 </div>
+<div class="playback-controls">
 <button
 class="listen"
 onclick="togglePlayback(${index})">
@@ -909,6 +910,7 @@ Go Live
     :
     ""
 }
+</div>
 ${
 fullView
 ?
