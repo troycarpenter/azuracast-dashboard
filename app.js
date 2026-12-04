@@ -679,6 +679,42 @@ function togglePlayback(index) {
         });
 }
 
+// Reloads the active stream from its live edge instead of resuming
+// audio that may have accumulated in the browser's paused buffer.
+function goLive(index) {
+    const station =
+        stations[index];
+
+    if (
+        !audioPlayer ||
+        !station ||
+        !station.streamUrl ||
+        activeStation !== index ||
+        !audioPlayer.paused
+    ) {
+        return;
+    }
+
+    audioPlayer.pause();
+    audioPlayer.src =
+        station.streamUrl;
+    audioPlayer.load();
+
+    audioPlayer
+        .play()
+        .then(() => {
+            anchorPlaybackClock(station);
+            renderDashboard();
+        })
+        .catch(error => {
+            console.error(
+                "Go Live failed:",
+                error
+            );
+            renderDashboard();
+        });
+}
+
 // Anchors this station's playback clock to "now", using the most recent
 // server-reported elapsed time as the starting point. Called only from
 // the play()-promise .then() callbacks above, where activeStation is
@@ -859,6 +895,19 @@ onclick="togglePlayback(${index})">
 ▶ Play
 </button>
 ${
+    activeStation === index &&
+    audioPlayer &&
+    audioPlayer.paused
+    ?
+    `<button
+class="go-live-button"
+onclick="goLive(${index})">
+Go Live
+</button>`
+    :
+    ""
+}
+${
 fullView
 ?
 `
@@ -886,6 +935,18 @@ ${renderHistory(station)}
 `;
 
     });
+
+    if (
+        activeStation !== null &&
+        audioPlayer &&
+        audioPlayer.paused
+    ) {
+        dashboard.innerHTML += `
+<div class="go-live-help">
+Your stream has been paused and may be behind the live broadcast. Select <strong>Go Live</strong> to reconnect and hear what's playing now.
+</div>
+`;
+    }
 
     updatePlayButtons();
     updateViewButtons();
