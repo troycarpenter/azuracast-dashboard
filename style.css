@@ -366,3 +366,26 @@ button.active {
 .request-pagination {
     flex-shrink: 0;
 }
+
+
+/* Live-stream resynchronization */
+.go-live-button {
+    display: inline-block;
+    margin: .5rem 0 0 .4rem;
+    background: #4b5563;
+    color: white;
+    padding: .45rem .8rem;
+    border-radius: .4rem;
+}
+
+.go-live-button:hover {
+    background: #6b7280;
+}
+
+.go-live-help {
+    grid-column: 1 / -1;
+    color: #9ca3af;
+    font-size: .9rem;
+    text-align: center;
+    padding: .25rem .5rem;
+}
