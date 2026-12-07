@@ -26,6 +26,30 @@ let requestTotalPages = 1;
 let requestControlsInitialized = false;
 const submittedRequests = new Set();
 
+// AzuraCast may advertise an HTTP stream URL even when this dashboard is
+// served over HTTPS. Upgrade that URL to HTTPS to avoid browser mixed content.
+function secureStreamUrl(streamUrl) {
+    if (!streamUrl) {
+        return streamUrl;
+    }
+
+    try {
+        const url = new URL(streamUrl, window.location.href);
+
+        if (
+            window.location.protocol === "https:" &&
+            url.protocol === "http:"
+        ) {
+            url.protocol = "https:";
+        }
+
+        return url.href;
+    }
+    catch {
+        return streamUrl;
+    }
+}
+
 function formatTime(seconds) {
     seconds = Math.floor(seconds || 0);
     const minutes =
@@ -66,8 +90,10 @@ async function loadStations() {
                 expanded: false,
                 data: np,
                 streamUrl:
-                    np.station.listen_url ||
-                    np.station.listen_url_resolved,
+                    secureStreamUrl(
+                        np.station.listen_url ||
+                        np.station.listen_url_resolved
+                    ),
                 serverElapsed:
                     np.now_playing?.elapsed || 0,
                 serverTimestamp: Date.now(),
@@ -282,8 +308,10 @@ function applyNowPlayingUpdate(np) {
         np;
 
     station.streamUrl =
-        np.station?.listen_url ||
-        np.station?.listen_url_resolved;
+        secureStreamUrl(
+            np.station?.listen_url ||
+            np.station?.listen_url_resolved
+        );
 
     const nowPlaying =
         np.now_playing || {};
