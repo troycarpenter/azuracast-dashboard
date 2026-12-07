@@ -19,11 +19,37 @@ let audioPlayer = null;
 let activeStation = null;
 let needsLiveResync = false;
 let requestStation = null;
+let requestModalSession = 0;
 let requestPage = 1;
 let requestRows = 25;
 let requestSearch = "";
 let requestTotalPages = 1;
 let requestControlsInitialized = false;
+const submittedRequests = new Set();
+
+// AzuraCast may advertise HTTP media URLs even when this dashboard is
+// served over HTTPS. Upgrade them to HTTPS to avoid browser mixed content.
+function secureResourceUrl(streamUrl) {
+    if (!streamUrl) {
+        return streamUrl;
+    }
+
+    try {
+        const url = new URL(streamUrl, window.location.href);
+
+        if (
+            window.location.protocol === "https:" &&
+            url.protocol === "http:"
+        ) {
+            url.protocol = "https:";
+        }
+
+        return url.href;
+    }
+    catch {
+        return streamUrl;
+    }
+}
 
 function formatTime(seconds) {
     seconds = Math.floor(seconds || 0);
@@ -65,8 +91,10 @@ async function loadStations() {
                 expanded: false,
                 data: np,
                 streamUrl:
-                    np.station.listen_url ||
-                    np.station.listen_url_resolved,
+                    secureResourceUrl(
+                        np.station.listen_url ||
+                        np.station.listen_url_resolved
+                    ),
                 serverElapsed:
                     np.now_playing?.elapsed || 0,
                 serverTimestamp: Date.now(),
@@ -186,7 +214,7 @@ function getArtwork(station) {
             artwork;
     }
 
-    return (
+    return secureResourceUrl(
         station.lastArtwork ||
         FALLBACK_ART
     );
@@ -281,8 +309,10 @@ function applyNowPlayingUpdate(np) {
         np;
 
     station.streamUrl =
-        np.station?.listen_url ||
-        np.station?.listen_url_resolved;
+        secureResourceUrl(
+            np.station?.listen_url ||
+            np.station?.listen_url_resolved
+        );
 
     const nowPlaying =
         np.now_playing || {};
@@ -964,6 +994,8 @@ function toggleHistory(index) {
 }
 
 async function openRequestModal(index) {
+    requestModalSession++;
+
     const station =
         stations[index];
 
@@ -1053,6 +1085,11 @@ function renderRequests(station, requests) {
     list.innerHTML = "";
 
     requests.forEach(request => {
+        const requestKey =
+            `${station.id}:${request.request_id}`;
+        const alreadyRequested =
+            submittedRequests.has(requestKey);
+
         list.insertAdjacentHTML(
             "beforeend",
             `
@@ -1061,7 +1098,7 @@ function renderRequests(station, requests) {
 
 <img
 class="request-art"
-src="${request.song.art || FALLBACK_ART}"
+src="${secureResourceUrl(request.song.art || FALLBACK_ART)}"
 >
 
 <div>
@@ -1079,10 +1116,11 @@ ${request.song.album || ""}
 </small>
 </div>
 <button
-class="request-song-button"
+class="request-song-button${alreadyRequested ? " requested" : ""}"
 data-request="${request.request_id}"
+${alreadyRequested ? "disabled" : ""}
 onclick="submitRequest('${request.request_url}', this)">
-Request
+${alreadyRequested ? "Requested ✓" : "Request"}
 </button>
 </div>
 
@@ -1243,6 +1281,18 @@ function showToast(message) {
 }
 
 async function submitRequest(requestUrl, button) {
+    const requestSession = requestModalSession;
+
+    if (!requestUrl) {
+        console.error(
+            "Request submission is missing its request URL"
+        );
+        return;
+    }
+
+    const requestKey =
+        `${requestStation?.id}:${button?.dataset.request}`;
+
     if (button) {
         button.disabled = true;
         button.textContent =
@@ -1250,29 +1300,55 @@ async function submitRequest(requestUrl, button) {
     }
 
     try {
+        // AzuraCast supplies the exact submission URL with each requestable
+        // song. Use it directly rather than prepending another API path.
+        const url =
+            new URL(
+                requestUrl,
+                AZURACAST_BASE || window.location.origin
+            );
+
         const response =
             await fetch(
-                `${REQUEST_API_BASE.replace("/requests","")}${requestUrl}`,
+                url,
                 {
                     method: "POST"
                 }
             );
 
-        if (!response.ok) {
+        let data = {};
+
+        try {
+            data = await response.json();
+        }
+        catch {
+            // A successful response should contain AzuraCast's ApiStatus.
+        }
+
+        if (!response.ok || data.success !== true) {
             throw new Error(
+                data.message ||
+                data.error ||
+                data.detail ||
                 `HTTP ${response.status}`
             );
+        }
+
+        if (requestSession === requestModalSession) {
+            submittedRequests.add(requestKey);
         }
 
         if (button) {
             button.textContent =
                 "Requested ✓";
+            button.disabled = true;
             button.classList.add(
                 "requested"
             );
         }
 
         showToast(
+            data.message ||
             "Your song request has been submitted."
         );
     }
@@ -1282,28 +1358,25 @@ async function submitRequest(requestUrl, button) {
             error
         );
 
-        /*
-         * AzuraCast may return a successful
-         * request but browsers can report
-         * a CORS failure. Do not undo the
-         * button state immediately.
-         */
-
         if (button) {
+            button.disabled = false;
             button.textContent =
-                "Requested ✓";
-            button.classList.add(
+                "Request";
+            button.classList.remove(
                 "requested"
             );
         }
 
         showToast(
-            "Your song request has been submitted."
+            `Request failed: ${error.message}`
         );
     }
 }
 
 function closeRequestModal() {
+    requestModalSession++;
+    submittedRequests.clear();
+
     const modal =
         document.getElementById("requestModal");
 
