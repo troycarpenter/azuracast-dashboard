@@ -1081,7 +1081,7 @@ ${request.song.album || ""}
 <button
 class="request-song-button"
 data-request="${request.request_id}"
-onclick="submitRequest('${request.request_url}', this)">
+onclick="submitRequest('${request.request_id}', this)">
 Request
 </button>
 </div>
@@ -1242,7 +1242,14 @@ function showToast(message) {
     );
 }
 
-async function submitRequest(requestUrl, button) {
+async function submitRequest(requestId, button) {
+    if (!requestStation || !requestId) {
+        console.error(
+            "Request submission is missing its station or request ID"
+        );
+        return;
+    }
+
     if (button) {
         button.disabled = true;
         button.textContent =
@@ -1250,17 +1257,35 @@ async function submitRequest(requestUrl, button) {
     }
 
     try {
+        // AzuraCast's public API expects POST
+        // /api/station/{station_id}/request/{request_id}.
         const response =
             await fetch(
-                `${REQUEST_API_BASE.replace("/requests","")}${requestUrl}`,
+                `${REQUEST_API_BASE}/${requestStation.id}/request/${encodeURIComponent(requestId)}`,
                 {
                     method: "POST"
                 }
             );
 
         if (!response.ok) {
+            let detail = "";
+
+            try {
+                const data = await response.json();
+                detail =
+                    data.message ||
+                    data.error ||
+                    data.detail ||
+                    "";
+            }
+            catch {
+                // The response may not contain JSON.
+            }
+
             throw new Error(
-                `HTTP ${response.status}`
+                detail
+                ? `HTTP ${response.status}: ${detail}`
+                : `HTTP ${response.status}`
             );
         }
 
@@ -1282,23 +1307,17 @@ async function submitRequest(requestUrl, button) {
             error
         );
 
-        /*
-         * AzuraCast may return a successful
-         * request but browsers can report
-         * a CORS failure. Do not undo the
-         * button state immediately.
-         */
-
         if (button) {
+            button.disabled = false;
             button.textContent =
-                "Requested ✓";
-            button.classList.add(
+                "Request";
+            button.classList.remove(
                 "requested"
             );
         }
 
         showToast(
-            "Your song request has been submitted."
+            `Request failed: ${error.message}`
         );
     }
 }
