@@ -24,6 +24,7 @@ let requestRows = 25;
 let requestSearch = "";
 let requestTotalPages = 1;
 let requestControlsInitialized = false;
+const submittedRequests = new Set();
 
 function formatTime(seconds) {
     seconds = Math.floor(seconds || 0);
@@ -1053,6 +1054,11 @@ function renderRequests(station, requests) {
     list.innerHTML = "";
 
     requests.forEach(request => {
+        const requestKey =
+            `${station.id}:${request.request_id}`;
+        const alreadyRequested =
+            submittedRequests.has(requestKey);
+
         list.insertAdjacentHTML(
             "beforeend",
             `
@@ -1079,10 +1085,11 @@ ${request.song.album || ""}
 </small>
 </div>
 <button
-class="request-song-button"
+class="request-song-button${alreadyRequested ? " requested" : ""}"
 data-request="${request.request_id}"
+${alreadyRequested ? "disabled" : ""}
 onclick="submitRequest('${request.request_url}', this)">
-Request
+${alreadyRequested ? "Requested ✓" : "Request"}
 </button>
 </div>
 
@@ -1291,9 +1298,14 @@ async function submitRequest(requestUrl, button) {
             );
         }
 
+        const requestKey =
+            `${requestStation?.id}:${button?.dataset.request}`;
+        submittedRequests.add(requestKey);
+
         if (button) {
             button.textContent =
                 "Requested ✓";
+            button.disabled = true;
             button.classList.add(
                 "requested"
             );
