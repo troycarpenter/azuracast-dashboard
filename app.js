@@ -1257,6 +1257,9 @@ async function submitRequest(requestUrl, button) {
         return;
     }
 
+    const requestKey =
+        `${requestStation?.id}:${button?.dataset.request}`;
+
     if (button) {
         button.disabled = true;
         button.textContent =
@@ -1298,8 +1301,6 @@ async function submitRequest(requestUrl, button) {
             );
         }
 
-        const requestKey =
-            `${requestStation?.id}:${button?.dataset.request}`;
         submittedRequests.add(requestKey);
 
         if (button) {
