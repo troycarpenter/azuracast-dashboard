@@ -1081,7 +1081,7 @@ ${request.song.album || ""}
 <button
 class="request-song-button"
 data-request="${request.request_id}"
-onclick="submitRequest('${request.request_id}', this)">
+onclick="submitRequest('${request.request_url}', this)">
 Request
 </button>
 </div>
@@ -1242,10 +1242,10 @@ function showToast(message) {
     );
 }
 
-async function submitRequest(requestId, button) {
-    if (!requestStation || !requestId) {
+async function submitRequest(requestUrl, button) {
+    if (!requestUrl) {
         console.error(
-            "Request submission is missing its station or request ID"
+            "Request submission is missing its request URL"
         );
         return;
     }
@@ -1257,35 +1257,37 @@ async function submitRequest(requestId, button) {
     }
 
     try {
-        // AzuraCast's public API expects POST
-        // /api/station/{station_id}/request/{request_id}.
+        // AzuraCast supplies the exact submission URL with each requestable
+        // song. Use it directly rather than prepending another API path.
+        const url =
+            new URL(
+                requestUrl,
+                AZURACAST_BASE || window.location.origin
+            );
+
         const response =
             await fetch(
-                `${REQUEST_API_BASE}/${requestStation.id}/request/${encodeURIComponent(requestId)}`,
+                url,
                 {
                     method: "POST"
                 }
             );
 
-        if (!response.ok) {
-            let detail = "";
+        let data = {};
 
-            try {
-                const data = await response.json();
-                detail =
-                    data.message ||
-                    data.error ||
-                    data.detail ||
-                    "";
-            }
-            catch {
-                // The response may not contain JSON.
-            }
+        try {
+            data = await response.json();
+        }
+        catch {
+            // A successful response should contain AzuraCast's ApiStatus.
+        }
 
+        if (!response.ok || data.success !== true) {
             throw new Error(
-                detail
-                ? `HTTP ${response.status}: ${detail}`
-                : `HTTP ${response.status}`
+                data.message ||
+                data.error ||
+                data.detail ||
+                `HTTP ${response.status}`
             );
         }
 
@@ -1298,6 +1300,7 @@ async function submitRequest(requestId, button) {
         }
 
         showToast(
+            data.message ||
             "Your song request has been submitted."
         );
     }
