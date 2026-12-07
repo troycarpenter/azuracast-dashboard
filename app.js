@@ -26,9 +26,9 @@ let requestTotalPages = 1;
 let requestControlsInitialized = false;
 const submittedRequests = new Set();
 
-// AzuraCast may advertise an HTTP stream URL even when this dashboard is
-// served over HTTPS. Upgrade that URL to HTTPS to avoid browser mixed content.
-function secureStreamUrl(streamUrl) {
+// AzuraCast may advertise HTTP media URLs even when this dashboard is
+// served over HTTPS. Upgrade them to HTTPS to avoid browser mixed content.
+function secureResourceUrl(streamUrl) {
     if (!streamUrl) {
         return streamUrl;
     }
@@ -90,7 +90,7 @@ async function loadStations() {
                 expanded: false,
                 data: np,
                 streamUrl:
-                    secureStreamUrl(
+                    secureResourceUrl(
                         np.station.listen_url ||
                         np.station.listen_url_resolved
                     ),
@@ -213,7 +213,7 @@ function getArtwork(station) {
             artwork;
     }
 
-    return (
+    return secureResourceUrl(
         station.lastArtwork ||
         FALLBACK_ART
     );
@@ -308,7 +308,7 @@ function applyNowPlayingUpdate(np) {
         np;
 
     station.streamUrl =
-        secureStreamUrl(
+        secureResourceUrl(
             np.station?.listen_url ||
             np.station?.listen_url_resolved
         );
@@ -1095,7 +1095,7 @@ function renderRequests(station, requests) {
 
 <img
 class="request-art"
-src="${request.song.art || FALLBACK_ART}"
+src="${secureResourceUrl(request.song.art || FALLBACK_ART)}"
 >
 
 <div>
