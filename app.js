@@ -19,6 +19,7 @@ let audioPlayer = null;
 let activeStation = null;
 let needsLiveResync = false;
 let requestStation = null;
+let requestModalSession = 0;
 let requestPage = 1;
 let requestRows = 25;
 let requestSearch = "";
@@ -993,6 +994,8 @@ function toggleHistory(index) {
 }
 
 async function openRequestModal(index) {
+    requestModalSession++;
+
     const station =
         stations[index];
 
@@ -1278,6 +1281,8 @@ function showToast(message) {
 }
 
 async function submitRequest(requestUrl, button) {
+    const requestSession = requestModalSession;
+
     if (!requestUrl) {
         console.error(
             "Request submission is missing its request URL"
@@ -1329,7 +1334,9 @@ async function submitRequest(requestUrl, button) {
             );
         }
 
-        submittedRequests.add(requestKey);
+        if (requestSession === requestModalSession) {
+            submittedRequests.add(requestKey);
+        }
 
         if (button) {
             button.textContent =
@@ -1367,6 +1374,9 @@ async function submitRequest(requestUrl, button) {
 }
 
 function closeRequestModal() {
+    requestModalSession++;
+    submittedRequests.clear();
+
     const modal =
         document.getElementById("requestModal");
 
