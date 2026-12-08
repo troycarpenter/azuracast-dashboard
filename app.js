@@ -14,7 +14,16 @@ const SITE_TITLE =
     DASHBOARD_CONFIG.siteTitle || "AzuraCast Dashboard";
 
 let stations = [];
-let fullView = false;
+const DEFAULT_VIEW =
+    DASHBOARD_CONFIG.defaultView === "full";
+
+const HISTORY_LENGTH =
+    Number.isInteger(DASHBOARD_CONFIG.historyLength) &&
+    DASHBOARD_CONFIG.historyLength > 0
+    ? DASHBOARD_CONFIG.historyLength
+    : 5;
+
+let fullView = DEFAULT_VIEW;
 let audioPlayer = null;
 let activeStation = null;
 let needsLiveResync = false;
@@ -830,7 +839,7 @@ function renderHistory(station) {
 
 ${
     getHistory(station)
-    .slice(0,5)
+    .slice(0, HISTORY_LENGTH)
     .map(item => `
 
 <div class="history-item">
