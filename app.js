@@ -1530,6 +1530,7 @@ async function initializeDashboard() {
         document.querySelector("header h1");
 
     document.title = SITE_TITLE;
+    updateFaviconFromAzuraCast();
 
     if (heading) {
         heading.textContent = SITE_TITLE;
