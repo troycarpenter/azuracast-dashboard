@@ -139,10 +139,10 @@ async function loadStations() {
 // work regardless of which dash variant appears in imported metadata.
 function normalizeRequestSearch(searchPhrase) {
     const normalized =
-        searchPhrase.trim().replace(/[\\p{Dash_Punctuation}\\u2212\\u00AD]+/gu, "%");
+        searchPhrase.trim().replace(/[\p{Dash_Punctuation}\u2212\u00AD]+/gu, "%");
 
     // A punctuation-only search must not turn into a match-all wildcard.
-    return normalized.replace(/[%\\s]/gu, "")
+    return normalized.replace(/[%\s]/gu, "")
         ? normalized
         : searchPhrase;
 }
