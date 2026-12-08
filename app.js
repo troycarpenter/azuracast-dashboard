@@ -424,25 +424,25 @@ function updateDocumentTitle() {
         SITE_TITLE;
 }
 
-// Use the favicon configured by the AzuraCast installation. Its HTML head
-// points to either the administrator-uploaded Browser Icon or AzuraCast's
-// built-in default, so the dashboard does not need an API key or a copy of
-// the image. If the AzuraCast homepage cannot be fetched (for example,
-// because cross-origin access is not allowed), keep the dashboard favicon.
-async function updateFaviconFromAzuraCast() {
-    const azuracastRoot =
+// Use the installation-wide Browser Icon from a public station page.
+// AzuraCast includes the same configured favicon in the public page's HTML
+// head, whether it is a custom upload or the built-in default. Fetching a
+// public station page avoids the unauthenticated homepage redirect to /login.
+async function updateFaviconFromAzuraCast(station) {
+    if (!station?.shortcode) {
+        return;
+    }
+
+    const publicStationPage =
         new URL(
-            "/",
+            `/public/${encodeURIComponent(station.shortcode)}`,
             AZURACAST_BASE || window.location.origin
         );
 
     try {
+        // Keep this a simple GET; no custom headers or credentials are needed.
         const response =
-            await fetch(azuracastRoot.href, {
-                headers: {
-                    Accept: "text/html"
-                }
-            });
+            await fetch(publicStationPage.href);
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
@@ -468,14 +468,14 @@ async function updateFaviconFromAzuraCast() {
                 'link[rel~="apple-touch-icon"]'
             );
 
-        if (!sourceIcon) {
+        if (!sourceIcon?.getAttribute("href")) {
             return;
         }
 
         const iconUrl =
             new URL(
                 sourceIcon.getAttribute("href"),
-                response.url || azuracastRoot.href
+                response.url || publicStationPage.href
             ).href;
 
         let dashboardIcon =
@@ -513,7 +513,7 @@ async function updateFaviconFromAzuraCast() {
         }
     }
     catch (error) {
-        // The local favicon remains in place if AzuraCast cannot be reached.
+        // Keep the bundled dashboard favicon if the public page cannot be read.
         console.debug(
             "Unable to load the AzuraCast favicon:",
             error
@@ -1530,7 +1530,6 @@ async function initializeDashboard() {
         document.querySelector("header h1");
 
     document.title = SITE_TITLE;
-    updateFaviconFromAzuraCast();
 
     if (heading) {
         heading.textContent = SITE_TITLE;
@@ -1577,6 +1576,7 @@ async function initializeDashboard() {
 
     try {
         await loadStations();
+        updateFaviconFromAzuraCast(stations[0]);
         connectNowPlayingFeed();
     }
     catch {
