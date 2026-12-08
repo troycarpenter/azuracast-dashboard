@@ -5,5 +5,11 @@ const DASHBOARD_CONFIG = {
     azuracastUrl: "https://demo.azuracast.com",
 
     // Text shown in the page title and dashboard header.
-    siteTitle: "AzuraCast Demo Server"
+    siteTitle: "AzuraCast Demo Server",
+
+    // Initial dashboard layout: "compact" or "full".
+    defaultView: "compact",
+
+    // Number of song-history entries shown in Full view.
+    historyLength: 5
 };

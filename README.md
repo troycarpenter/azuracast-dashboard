@@ -37,7 +37,9 @@ Then edit `config.js`:
 ```js
 const DASHBOARD_CONFIG = {
     azuracastUrl: "https://radio.example.com",
-    siteTitle: "My Radio Network"
+    siteTitle: "My Radio Network",
+    defaultView: "compact",
+    historyLength: 5
 };
 ```
 
@@ -48,6 +50,13 @@ azuracastUrl: ""
 ```
 
 This makes the dashboard use relative API paths such as `/api/nowplaying`.
+
+The optional display settings are:
+
+- `defaultView`: `"compact"` or `"full"`; selects the view shown when the dashboard first loads. Defaults to `"compact"`.
+- `historyLength`: a positive integer controlling how many song-history entries appear in Full view. Defaults to `5`.
+
+For example, set `defaultView: "full"` to start in Full view, or increase `historyLength` to show more history entries. These settings do not prevent users from switching views during a session.
 
 `config.js` is intentionally ignored by Git. Do not put API keys, passwords, tokens, or other secrets in it.
 
