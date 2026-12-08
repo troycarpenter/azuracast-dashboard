@@ -134,6 +134,19 @@ async function loadStations() {
     }
 }
 
+// SQL LIKE treats "%" as a wildcard. Replace Unicode dash characters
+// (including the ordinary ASCII hyphen) with that wildcard so searches
+// work regardless of which dash variant appears in imported metadata.
+function normalizeRequestSearch(searchPhrase) {
+    const normalized =
+        searchPhrase.trim().replace(/[\p{Dash_Punctuation}\u2212\u00AD]+/gu, "%");
+
+    // A punctuation-only search must not turn into a match-all wildcard.
+    return normalized.replace(/[%\s]/gu, "")
+        ? normalized
+        : searchPhrase;
+}
+
 async function loadRequests() {
     if (!requestStation) {
         return;
@@ -144,7 +157,7 @@ async function loadRequests() {
         `?internal=true` +
         `&rowCount=${requestRows}` +
         `&current=${requestPage}` +
-        `&searchPhrase=${encodeURIComponent(requestSearch)}`;
+        `&searchPhrase=${encodeURIComponent(normalizeRequestSearch(requestSearch))}`;
 
     try {
         const response =
