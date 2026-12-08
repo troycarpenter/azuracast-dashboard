@@ -60,7 +60,7 @@ For example, set `defaultView: "full"` to start in Full view, or increase `histo
 
 `config.js` is intentionally ignored by Git. Do not put API keys, passwords, tokens, or other secrets in it.
 
-Favicon / branding — swap /favicon.svg and any station-specific styling/colors in the stylesheet if you want branding distinct from the original.
+The dashboard automatically uses the favicon configured by the AzuraCast installation. It reads the icon URL from the AzuraCast homepage, so this works with either a custom Browser Icon uploaded under Administration → Custom Branding or AzuraCast's built-in default. If the dashboard is hosted on a different origin, AzuraCast must allow the dashboard origin to fetch its homepage via CORS; otherwise, the dashboard keeps its bundled favicon.
 
 ## Deployment
 

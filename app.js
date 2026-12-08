@@ -424,6 +424,103 @@ function updateDocumentTitle() {
         SITE_TITLE;
 }
 
+// Use the favicon configured by the AzuraCast installation. Its HTML head
+// points to either the administrator-uploaded Browser Icon or AzuraCast's
+// built-in default, so the dashboard does not need an API key or a copy of
+// the image. If the AzuraCast homepage cannot be fetched (for example,
+// because cross-origin access is not allowed), keep the dashboard favicon.
+async function updateFaviconFromAzuraCast() {
+    const azuracastRoot =
+        new URL(
+            "/",
+            AZURACAST_BASE || window.location.origin
+        );
+
+    try {
+        const response =
+            await fetch(azuracastRoot.href, {
+                headers: {
+                    Accept: "text/html"
+                }
+            });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const html =
+            await response.text();
+
+        const azuracastDocument =
+            new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+        const sourceIcon =
+            azuracastDocument.querySelector(
+                'link[rel~="icon"][sizes="192x192"]'
+            ) ||
+            azuracastDocument.querySelector(
+                'link[rel~="icon"]'
+            ) ||
+            azuracastDocument.querySelector(
+                'link[rel~="apple-touch-icon"]'
+            );
+
+        if (!sourceIcon) {
+            return;
+        }
+
+        const iconUrl =
+            new URL(
+                sourceIcon.getAttribute("href"),
+                response.url || azuracastRoot.href
+            ).href;
+
+        let dashboardIcon =
+            document.querySelector(
+                'link[rel~="icon"]'
+            );
+
+        if (!dashboardIcon) {
+            dashboardIcon =
+                document.createElement("link");
+            dashboardIcon.rel = "icon";
+            document.head.appendChild(dashboardIcon);
+        }
+
+        dashboardIcon.href = iconUrl;
+
+        const iconType =
+            sourceIcon.getAttribute("type");
+
+        if (iconType) {
+            dashboardIcon.type = iconType;
+        }
+        else {
+            dashboardIcon.removeAttribute("type");
+        }
+
+        const iconSizes =
+            sourceIcon.getAttribute("sizes");
+
+        if (iconSizes) {
+            dashboardIcon.sizes = iconSizes;
+        }
+        else {
+            dashboardIcon.removeAttribute("sizes");
+        }
+    }
+    catch (error) {
+        // The local favicon remains in place if AzuraCast cannot be reached.
+        console.debug(
+            "Unable to load the AzuraCast favicon:",
+            error
+        );
+    }
+}
+
 // Update the Media Session Data for headunits
 function updateMediaMetadata() {
     if (
