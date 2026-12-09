@@ -5,7 +5,8 @@ A lightweight, framework-free web dashboard for [AzuraCast](https://www.azuracas
 The dashboard provides:
 
 - Station selection and playback
-- Compact and full views
+- Multiple AzuraCast server configurations with per-visitor server selection
+- Compact and full views, with independent preferences per server
 - Current song, artist, artwork, progress, and next track
 - Song history (in full view)
 - Song requests (in full view)
@@ -16,7 +17,7 @@ The dashboard provides:
 
 ## Requirements
 
-- An existing AzuraCast installation
+- One or more existing AzuraCast installations
 - Public now-playing data enabled for the stations you want to display
 - A web server capable of serving static HTML, CSS, and JavaScript
 
@@ -36,27 +37,39 @@ Then edit `config.js`:
 
 ```js
 const DASHBOARD_CONFIG = {
-    azuracastUrl: "https://demo.azuracast.com",
-    siteTitle: "Azuracast Demo Server",
-    defaultView: "compact",
-    historyLength: 5
+    servers: [
+        {
+            id: "main-radio",
+            url: "https://radio.example.com",
+            siteTitle: "My Radio Network",
+            defaultView: "compact",
+            historyLength: 5,
+            default: true
+        },
+        {
+            id: "secondary-radio",
+            url: "https://another-radio.example.com",
+            siteTitle: "Another Radio Network",
+            defaultView: "full",
+            historyLength: 10,
+            default: false
+        }
+    ]
 };
 ```
 
-If the dashboard is served from the same origin as AzuraCast, `azuracastUrl` can be empty:
+Each entry in `servers` defines one AzuraCast installation:
 
-```js
-azuracastUrl: ""
-```
+- `id`: required, unique, stable identifier. Use letters, numbers, hyphens, and underscores. Keep it unchanged if the server URL changes so saved preferences remain associated with that server.
+- `url`: AzuraCast base URL. Leave it empty when the dashboard is served from the same origin as AzuraCast.
+- `siteTitle`: text shown in the browser title, dashboard heading, and server selector.
+- `defaultView`: `"compact"` or `"full"`; initial view until the visitor chooses a different view.
+- `historyLength`: positive integer controlling the number of song-history entries shown in Full view.
+- `default`: exactly one server must be marked `true`. It is selected when a visitor has no saved active-server preference or their previously selected server is no longer configured.
 
-This makes the dashboard use relative API paths such as `/api/nowplaying`.
+Each visitor's active server and per-server view preference are saved in that browser's `localStorage`. Configured `defaultView` and `historyLength` values are used until saved preferences override them. History length is stored per server for future customization, but it does not currently have a user-facing control.
 
-The optional display settings are:
-
-- `defaultView`: `"compact"` or `"full"`; selects the view shown when the dashboard first loads. Defaults to `"compact"`.
-- `historyLength`: a positive integer controlling how many song-history entries appear in Full view. Defaults to `5`.
-
-For example, set `defaultView: "full"` to start in Full view, or increase `historyLength` to show more history entries. These settings do not prevent users from switching views during a session.
+The previous single-server configuration format remains supported and is treated as one server with the ID `default`. The array format is recommended for new deployments and multiple servers.
 
 `config.js` is intentionally ignored by Git. Do not put API keys, passwords, tokens, or other secrets in it.
 
@@ -66,7 +79,7 @@ Favicon / branding — swap /favicon.svg and any station-specific styling/colors
 
 Serve the repository directory as a normal static website. Make sure `config.js` exists alongside `index.html`, `app.js`, and `style.css`.
 
-When the dashboard loads, it discovers the stations exposed by AzuraCast's public now-playing API. There is no station list to maintain in the dashboard configuration.
+When the dashboard loads, it discovers the stations exposed by the active AzuraCast server's public now-playing API. There is no station list to maintain in the dashboard configuration.
 
 ## CORS
 
@@ -85,4 +98,3 @@ The dashboard is intended to consume AzuraCast's public now-playing and station-
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
-
