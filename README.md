@@ -69,7 +69,51 @@ Each entry in `servers` defines one AzuraCast installation:
 
 Each visitor's active server and per-server view preference are saved in that browser's `localStorage`. Configured `defaultView` and `historyLength` values are used until saved preferences override them. History length is stored per server for future customization, but it does not currently have a user-facing control.
 
-The previous single-server configuration format remains supported and is treated as one server with the ID `default`. The array format is recommended for new deployments and multiple servers.
+### Backward compatibility and migration
+
+Existing deployments do not need to change their configuration to use this version. The previous single-server format remains supported:
+
+```js
+const DASHBOARD_CONFIG = {
+    azuracastUrl: "https://radio.example.com",
+    siteTitle: "My Radio Network",
+    defaultView: "compact",
+    historyLength: 5
+};
+```
+
+With this format, the dashboard treats the configuration internally as a one-entry server list, assigns that server the ID `default`, and hides the server selector. You can keep using this format indefinitely if you only have one server.
+
+When you are ready to add another server, migrate the existing settings into the new `servers` array. **Keep the existing server's ID as `default`** if you want visitors to retain their saved active-server selection and per-server preferences:
+
+```js
+const DASHBOARD_CONFIG = {
+    servers: [
+        {
+            id: "default",
+            url: "https://radio.example.com",
+            siteTitle: "My Radio Network",
+            defaultView: "compact",
+            historyLength: 5,
+            default: true
+        },
+        {
+            id: "secondary-radio",
+            url: "https://another-radio.example.com",
+            siteTitle: "Another Radio Network",
+            defaultView: "full",
+            historyLength: 10,
+            default: false
+        }
+    ]
+};
+```
+
+Then add the remaining servers, give each a unique stable ID, and mark exactly one server as the default. The server selector appears automatically when at least two servers are configured.
+
+The server ID is the key used to associate saved preferences with a server; the URL is not used for that purpose. If you give the existing server a different ID during migration (for example, changing `default` to `main-radio`), its previous saved preferences will not be carried over to the new ID. Visitors will instead get the configured defaults for that ID. Changing a server's URL while keeping its ID does preserve its saved preferences.
+
+In short: keep your current single-server configuration as-is until you need multiple servers. When you migrate, retain the ID `default` for the existing server to make the transition seamless for returning visitors.
 
 `config.js` is intentionally ignored by Git. Do not put API keys, passwords, tokens, or other secrets in it.
 
