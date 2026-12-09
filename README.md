@@ -63,6 +63,7 @@ Each entry in `servers` defines one AzuraCast installation:
 - `siteTitle`: text shown in the browser title, dashboard heading, and server selector.
 - `defaultView`: `"compact"` or `"full"`; initial view until the visitor chooses a different view.
 - `historyLength`: positive integer controlling the number of song-history entries shown in Full view.
+
 The first server in the array is the default. It is selected when a visitor has no saved active-server preference or their previously selected server is no longer configured.
 
 Each visitor's active server and per-server view preference are saved in that browser's `localStorage`. Configured `defaultView` and `historyLength` values are used until saved preferences override them. History length is stored per server for future customization, but it does not currently have a user-facing control.
