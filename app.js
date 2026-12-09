@@ -1,32 +1,156 @@
-const AZURACAST_BASE =
-    (DASHBOARD_CONFIG.azuracastUrl || "").replace(/\/+$/, "");
+const SERVER_PREFERENCES_KEY = "azuracast-dashboard.preferences";
 
-const API_BASE =
-    `${AZURACAST_BASE}/api/nowplaying`;
+function normalizeServerConfigurations(config) {
+    // Preserve compatibility with existing single-server config.js files.
+    const configuredServers = Array.isArray(config?.servers)
+        ? config.servers
+        : [{
+            id: "default",
+            url: config?.azuracastUrl || "",
+            siteTitle: config?.siteTitle,
+            defaultView: config?.defaultView,
+            historyLength: config?.historyLength
+        }];
+
+    if (configuredServers.length === 0) {
+        throw new Error("At least one AzuraCast server must be configured.");
+    }
+
+    const seenIds = new Set();
+    const servers = configuredServers.map((entry, index) => {
+        if (!entry || typeof entry !== "object") {
+            throw new Error(`Server configuration at index ${index} is invalid.`);
+        }
+
+        const id = typeof entry.id === "string" ? entry.id.trim() : "";
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)) {
+            throw new Error(`Server at index ${index} must have a valid unique id.`);
+        }
+        if (seenIds.has(id)) {
+            throw new Error(`Duplicate AzuraCast server id: ${id}`);
+        }
+        seenIds.add(id);
+
+        if (typeof entry.url !== "string") {
+            throw new Error(`Server "${id}" must define a URL string (use an empty string for same-origin hosting).`);
+        }
+        const url = entry.url.trim().replace(/\/+$/, "");
+        if (url) {
+            let parsedUrl;
+            try {
+                parsedUrl = new URL(url);
+            }
+            catch {
+                throw new Error(`Server "${id}" has an invalid URL.`);
+            }
+            if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+                throw new Error(`Server "${id}" URL must use HTTP or HTTPS.`);
+            }
+        }
+
+        return {
+            id,
+            url,
+            siteTitle:
+                typeof entry.siteTitle === "string" && entry.siteTitle.trim()
+                    ? entry.siteTitle.trim()
+                    : "AzuraCast Dashboard",
+            defaultView: entry.defaultView === "full" ? "full" : "compact",
+            historyLength:
+                Number.isInteger(entry.historyLength) && entry.historyLength > 0
+                    ? entry.historyLength
+                    : 5
+        };
+    });
+
+    return servers;
+}
+
+const SERVER_CONFIGS = normalizeServerConfigurations(
+    typeof DASHBOARD_CONFIG === "undefined" ? {} : DASHBOARD_CONFIG
+);
+
+function loadUserPreferences() {
+    let saved = {};
+
+    try {
+        const stored = localStorage.getItem(SERVER_PREFERENCES_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed && parsed.version === 1) {
+                saved = parsed;
+            }
+        }
+    }
+    catch (error) {
+        console.warn("Unable to read saved dashboard preferences:", error);
+    }
+
+    const configuredIds = new Set(SERVER_CONFIGS.map(server => server.id));
+    const serverPreferences = {};
+
+    SERVER_CONFIGS.forEach(server => {
+        const stored = saved.servers?.[server.id] || {};
+        serverPreferences[server.id] = {
+            defaultView:
+                stored.defaultView === "full" || stored.defaultView === "compact"
+                    ? stored.defaultView
+                    : server.defaultView,
+            historyLength:
+                Number.isInteger(stored.historyLength) && stored.historyLength > 0
+                    ? stored.historyLength
+                    : server.historyLength
+        };
+    });
+
+    const defaultServer = SERVER_CONFIGS[0];
+    const activeServerId = configuredIds.has(saved.activeServerId)
+        ? saved.activeServerId
+        : defaultServer.id;
+
+    return {version:1,activeServerId,servers:serverPreferences};
+}
+
+let userPreferences = loadUserPreferences();
+let activeServer = SERVER_CONFIGS.find(server => server.id === userPreferences.activeServerId);
+let AZURACAST_BASE = "";
+let API_BASE = "";
+let REQUEST_API_BASE = "";
+let SITE_TITLE = "AzuraCast Dashboard";
+let HISTORY_LENGTH = 5;
+let fullView = false;
+
+function applyActiveServerSettings() {
+    AZURACAST_BASE = activeServer.url;
+    API_BASE = `${AZURACAST_BASE}/api/nowplaying`;
+    REQUEST_API_BASE = `${AZURACAST_BASE}/api/station`;
+    SITE_TITLE = activeServer.siteTitle;
+    const preferences = userPreferences.servers[activeServer.id];
+    HISTORY_LENGTH = preferences.historyLength;
+    fullView = preferences.defaultView === "full";
+}
+
+function saveUserPreferences() {
+    try {
+        localStorage.setItem(SERVER_PREFERENCES_KEY, JSON.stringify(userPreferences));
+    }
+    catch (error) {
+        console.warn("Unable to save dashboard preferences:", error);
+    }
+}
+
+applyActiveServerSettings();
+saveUserPreferences();
 
 const FALLBACK_ART =
     new URL("favicon.svg", document.baseURI).href;
 
-const REQUEST_API_BASE =
-    `${AZURACAST_BASE}/api/station`;
-
-const SITE_TITLE =
-    DASHBOARD_CONFIG.siteTitle || "AzuraCast Dashboard";
-
 let stations = [];
-const DEFAULT_VIEW =
-    DASHBOARD_CONFIG.defaultView === "full";
-
-const HISTORY_LENGTH =
-    Number.isInteger(DASHBOARD_CONFIG.historyLength) &&
-    DASHBOARD_CONFIG.historyLength > 0
-    ? DASHBOARD_CONFIG.historyLength
-    : 5;
-
-let fullView = DEFAULT_VIEW;
 let audioPlayer = null;
 let activeStation = null;
 let needsLiveResync = false;
+let nowPlayingFeed = null;
+let serverLoadSession = 0;
 let requestStation = null;
 let requestModalSession = 0;
 let requestPage = 1;
@@ -75,10 +199,11 @@ function formatTime(seconds) {
 // shortcodes, names, stream URLs, and initial now-playing data all come
 // from the same public endpoint, so there is no station-specific
 // configuration to maintain in this application.
-async function loadStations() {
+async function loadStations(serverId = activeServer.id, loadSession = serverLoadSession) {
+    const apiBase = API_BASE;
     try {
         const response =
-            await fetch(API_BASE);
+            await fetch(apiBase);
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
@@ -86,6 +211,10 @@ async function loadStations() {
 
         const data =
             await response.json();
+
+        if (serverId !== activeServer.id || loadSession !== serverLoadSession) {
+            return;
+        }
 
         if (!Array.isArray(data)) {
             throw new Error("Unexpected now-playing API response");
@@ -125,6 +254,10 @@ async function loadStations() {
         renderDashboard();
     }
     catch (error) {
+        if (serverId !== activeServer.id || loadSession !== serverLoadSession) {
+            return;
+        }
+
         console.error(
             "Station loading failed:",
             error
@@ -157,12 +290,15 @@ function normalizeRequestSearch(searchPhrase) {
 }
 
 async function loadRequests() {
-    if (!requestStation) {
-        return;
-    }
+    const station = requestStation;
+    const requestSession = requestModalSession;
+    const serverId = activeServer.id;
+    const requestApiBase = REQUEST_API_BASE;
+
+    if (!station) return;
 
     const url =
-        `${REQUEST_API_BASE}/${requestStation.id}/requests` +
+        `${requestApiBase}/${station.id}/requests` +
         `?internal=true` +
         `&rowCount=${requestRows}` +
         `&current=${requestPage}` +
@@ -175,11 +311,15 @@ async function loadRequests() {
         const data =
             await response.json();
 
+        if (serverId !== activeServer.id || requestSession !== requestModalSession || requestStation !== station) {
+            return;
+        }
+
         requestTotalPages =
             data.total_pages || 1;
 
-       renderRequests(
-            requestStation,
+        renderRequests(
+            station,
             data
        );
 
@@ -564,49 +704,40 @@ function buildNowPlayingSubs() {
 // stations, replacing periodic polling entirely. AzuraCast pushes a
 // message the instant a station's now-playing data actually changes,
 // instead of us having to wait out a polling interval to notice.
+function disconnectNowPlayingFeed() {
+    if (nowPlayingFeed) {
+        nowPlayingFeed.close();
+        nowPlayingFeed = null;
+    }
+}
+
 function connectNowPlayingFeed() {
-    const sseBaseUri =
-        new URL(
-            "/api/live/nowplaying/sse",
-            AZURACAST_BASE || window.location.origin
-        ).href;
-
-    const sseUriParams =
-        new URLSearchParams({
-            cf_connect: JSON.stringify({
-                subs: buildNowPlayingSubs()
-            })
-        });
-
-    const sse =
-        new EventSource(`${sseBaseUri}?${sseUriParams.toString()}`);
+    disconnectNowPlayingFeed();
+    const feedServerId = activeServer.id;
+    const sseBaseUri = new URL(
+        "/api/live/nowplaying/sse",
+        AZURACAST_BASE || window.location.origin
+    ).href;
+    const sseUriParams = new URLSearchParams({
+        cf_connect: JSON.stringify({subs:buildNowPlayingSubs()})
+    });
+    const sse = new EventSource(`${sseBaseUri}?${sseUriParams.toString()}`);
+    nowPlayingFeed = sse;
 
     sse.onmessage = event => {
+        if (feedServerId !== activeServer.id) return;
         try {
-            const jsonData =
-                JSON.parse(event.data);
-
+            const jsonData = JSON.parse(event.data);
             if ("connect" in jsonData) {
-                const connectData =
-                    jsonData.connect;
-
+                const connectData = jsonData.connect;
                 if ("data" in connectData) {
-                    // Legacy Centrifugo response shape.
-                    connectData.data.forEach(
-                        row => applyNowPlayingUpdate(row?.data?.np)
-                    );
+                    connectData.data.forEach(row => applyNowPlayingUpdate(row?.data?.np));
                 }
                 else {
-                    // Current Centrifugo shape: each subscribed channel's
-                    // cached last message is delivered up front on connect.
                     for (const subName in connectData.subs) {
-                        const sub =
-                            connectData.subs[subName];
-
+                        const sub = connectData.subs[subName];
                         if (sub.publications?.length > 0) {
-                            sub.publications.forEach(
-                                row => applyNowPlayingUpdate(row?.data?.np)
-                            );
+                            sub.publications.forEach(row => applyNowPlayingUpdate(row?.data?.np));
                         }
                     }
                 }
@@ -616,21 +747,83 @@ function connectNowPlayingFeed() {
             }
         }
         catch(error) {
-            console.error(
-                "Failed to process now-playing update:",
-                error
-            );
+            console.error("Failed to process now-playing update:", error);
         }
     };
 
     sse.onerror = error => {
-        // EventSource retries the connection automatically - nothing
-        // else to do here besides logging it.
-        console.error(
-            "Now-playing feed connection error:",
-            error
-        );
+        if (feedServerId !== activeServer.id) return;
+        console.error("Now-playing feed connection error:", error);
     };
+}
+
+function updateServerSelector() {
+    const selector = document.getElementById("serverSelect");
+    if (!selector) return;
+
+    selector.innerHTML = "";
+    SERVER_CONFIGS.forEach(server => {
+        const option = document.createElement("option");
+        option.value = server.id;
+        option.textContent = server.siteTitle;
+        selector.appendChild(option);
+    });
+    selector.value = activeServer.id;
+    selector.hidden = SERVER_CONFIGS.length < 2;
+}
+
+function setViewMode(isFull) {
+    fullView = isFull;
+    userPreferences.servers[activeServer.id].defaultView = isFull ? "full" : "compact";
+    saveUserPreferences();
+    renderDashboard();
+}
+
+async function switchServer(serverId) {
+    const nextServer = SERVER_CONFIGS.find(server => server.id === serverId);
+    if (!nextServer || nextServer.id === activeServer.id) return;
+
+    userPreferences.activeServerId = nextServer.id;
+    activeServer = nextServer;
+    applyActiveServerSettings();
+    saveUserPreferences();
+
+    const loadSession = ++serverLoadSession;
+    disconnectNowPlayingFeed();
+
+    if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+        audioPlayer.load();
+    }
+
+    activeStation = null;
+    needsLiveResync = false;
+    stations = [];
+    submittedRequests.clear();
+    closeRequestModal();
+    requestStation = null;
+    requestPage = 1;
+    requestSearch = "";
+
+    document.title = SITE_TITLE;
+    const heading = document.querySelector("header h1");
+    if (heading) heading.textContent = SITE_TITLE;
+    updateServerSelector();
+
+    const dashboard = document.getElementById("dashboard");
+    if (dashboard) {
+        dashboard.className = fullView ? "full" : "compact";
+        dashboard.innerHTML = "<p>Loading stations...</p>";
+    }
+
+    try {
+        await loadStations(activeServer.id, loadSession);
+        if (loadSession === serverLoadSession) connectNowPlayingFeed();
+    }
+    catch {
+        // loadStations() has already displayed the error.
+    }
 }
 
 function updateProgress() {
@@ -1304,6 +1497,8 @@ function showToast(message) {
 
 async function submitRequest(requestUrl, button) {
     const requestSession = requestModalSession;
+    const stationAtStart = requestStation;
+    const requestBaseAtStart = AZURACAST_BASE;
 
     if (!requestUrl) {
         console.error(
@@ -1313,7 +1508,7 @@ async function submitRequest(requestUrl, button) {
     }
 
     const requestKey =
-        `${requestStation?.id}:${button?.dataset.request}`;
+        `${stationAtStart?.id}:${button?.dataset.request}`;
 
     if (button) {
         button.disabled = true;
@@ -1327,7 +1522,7 @@ async function submitRequest(requestUrl, button) {
         const url =
             new URL(
                 requestUrl,
-                AZURACAST_BASE || window.location.origin
+                requestBaseAtStart || window.location.origin
             );
 
         const response =
@@ -1356,9 +1551,11 @@ async function submitRequest(requestUrl, button) {
             );
         }
 
-        if (requestSession === requestModalSession) {
-            submittedRequests.add(requestKey);
+        if (requestSession !== requestModalSession || requestStation !== stationAtStart) {
+            return;
         }
+
+        submittedRequests.add(requestKey);
 
         if (button) {
             button.textContent =
@@ -1375,6 +1572,8 @@ async function submitRequest(requestUrl, button) {
         );
     }
     catch(error) {
+        if (requestSession !== requestModalSession) return;
+
         console.error(
             "Request submit failed:",
             error
@@ -1429,10 +1628,18 @@ async function initializeDashboard() {
     const fullButton =
         document.getElementById("fullButton");
 
+    const serverSelect =
+        document.getElementById("serverSelect");
+
     const heading =
         document.querySelector("header h1");
 
     document.title = SITE_TITLE;
+    updateServerSelector();
+
+    if (serverSelect) {
+        serverSelect.addEventListener("change", () => switchServer(serverSelect.value));
+    }
 
     if (heading) {
         heading.textContent = SITE_TITLE;
@@ -1442,8 +1649,7 @@ async function initializeDashboard() {
         compactButton.addEventListener(
             "click",
             () => {
-                fullView = false;
-                renderDashboard();
+                setViewMode(false);
             }
         );
     }
@@ -1452,8 +1658,7 @@ async function initializeDashboard() {
         fullButton.addEventListener(
             "click",
             () => {
-                fullView = true;
-                renderDashboard();
+                setViewMode(true);
             }
         );
     }
@@ -1478,8 +1683,9 @@ async function initializeDashboard() {
     }
 
     try {
-        await loadStations();
-        connectNowPlayingFeed();
+        const loadSession = ++serverLoadSession;
+        await loadStations(activeServer.id, loadSession);
+        if (loadSession === serverLoadSession) connectNowPlayingFeed();
     }
     catch {
         // loadStations() has already displayed the error.

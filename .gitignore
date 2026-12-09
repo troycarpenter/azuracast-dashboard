@@ -6,3 +6,4 @@ config.js
 Thumbs.db
 *.swp
 *.swo
+*.bak
