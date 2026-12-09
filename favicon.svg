@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Vintage radio">
   <!-- Transparent exterior; bold amber radio cabinet -->
   <path d="M10 9.5 50.5 4l2.2 7.3 4.1 1.2A5.5 5.5 0 0 1 61 18v36a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6h1z"
-        fill="#D98A2B" stroke="#452719" stroke-width="3.2" stroke-linejoin="round"/>
+        fill="#1688D4" stroke="#102D4A" stroke-width="3.2" stroke-linejoin="round"/>
   <!-- Dark inset face -->
-  <path d="M8 18.5h48v34H8z" fill="#F0B45C" stroke="#75401F" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M8 18.5h48v34H8z" fill="#45B6E8" stroke="#164C75" stroke-width="2.2" stroke-linejoin="round"/>
   <!-- Prominent left speaker -->
-  <circle cx="25" cy="35.5" r="14.2" fill="#5A3020" stroke="#3B2118" stroke-width="2.2"/>
-  <circle cx="25" cy="35.5" r="11.3" fill="#B96D2B" stroke="#F5C477" stroke-width="1.5"/>
-  <circle cx="25" cy="35.5" r="8.9" fill="none" stroke="#5A3020" stroke-width="1.4"/>
-  <circle cx="25" cy="35.5" r="6.4" fill="none" stroke="#5A3020" stroke-width="1.2"/>
-  <circle cx="25" cy="35.5" r="3.4" fill="#5A3020"/>
+  <circle cx="25" cy="35.5" r="14.2" fill="#123B5C" stroke="#0B2942" stroke-width="2.2"/>
+  <circle cx="25" cy="35.5" r="11.3" fill="#237FB8" stroke="#BCEBFF" stroke-width="1.5"/>
+  <circle cx="25" cy="35.5" r="8.9" fill="none" stroke="#123B5C" stroke-width="1.4"/>
+  <circle cx="25" cy="35.5" r="6.4" fill="none" stroke="#123B5C" stroke-width="1.2"/>
+  <circle cx="25" cy="35.5" r="3.4" fill="#123B5C"/>
   <!-- Right tuning window -->
-  <rect x="43.5" y="23" width="8.5" height="20" rx="1.4" fill="#452719" stroke="#F6C779" stroke-width="1.2"/>
-  <rect x="45.3" y="25" width="4.9" height="16" rx=".6" fill="#F2C56F"/>
-  <path d="M46.3 28h2.9M46.3 31.2h2.9M46.3 34.4h2.9M46.3 37.6h2.9" stroke="#75401F" stroke-width="1"/>
-  <path d="M47.75 25v16" stroke="#A64E22" stroke-width=".8" opacity=".7"/>
+  <rect x="43.5" y="23" width="8.5" height="20" rx="1.4" fill="#102D4A" stroke="#D2F2FF" stroke-width="1.2"/>
+  <rect x="45.3" y="25" width="4.9" height="16" rx=".6" fill="#83D4F4"/>
+  <path d="M46.3 28h2.9M46.3 31.2h2.9M46.3 34.4h2.9M46.3 37.6h2.9" stroke="#164C75" stroke-width="1"/>
+  <path d="M47.75 25v16" stroke="#176A9D" stroke-width=".8" opacity=".7"/>
   <!-- Two large, simple controls -->
-  <circle cx="47.8" cy="17.2" r="4.2" fill="#5A3020" stroke="#F6C779" stroke-width="1.2"/>
-  <circle cx="47.8" cy="17.2" r="1.4" fill="#D98A2B"/>
-  <circle cx="47.8" cy="49" r="4.2" fill="#5A3020" stroke="#F6C779" stroke-width="1.2"/>
-  <circle cx="47.8" cy="49" r="1.4" fill="#D98A2B"/>
+  <circle cx="47.8" cy="17.2" r="4.2" fill="#123B5C" stroke="#D2F2FF" stroke-width="1.2"/>
+  <circle cx="47.8" cy="17.2" r="1.4" fill="#1688D4"/>
+  <circle cx="47.8" cy="49" r="4.2" fill="#123B5C" stroke="#D2F2FF" stroke-width="1.2"/>
+  <circle cx="47.8" cy="49" r="1.4" fill="#1688D4"/>
   <!-- Small cabinet feet -->
-  <path d="M12 60v1.5h7V60M45 60v1.5h7V60" stroke="#452719" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M12 60v1.5h7V60M45 60v1.5h7V60" stroke="#102D4A" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
