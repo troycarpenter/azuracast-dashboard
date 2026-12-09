@@ -1,7 +1,4 @@
-<h1 align="center">
-  <img src="favicon.svg" alt="" width="48" height="48" align="middle" />
-  AzuraCast Dashboard
-</h1>
+# ![AzuraCast Dashboard](favicon.svg) AzuraCast Dashboard
 
 A lightweight, framework-free web dashboard for [AzuraCast](https://www.azuracast.com/).
 
