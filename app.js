@@ -9,8 +9,7 @@ function normalizeServerConfigurations(config) {
             url: config?.azuracastUrl || "",
             siteTitle: config?.siteTitle,
             defaultView: config?.defaultView,
-            historyLength: config?.historyLength,
-            default: true
+            historyLength: config?.historyLength
         }];
 
     if (configuredServers.length === 0) {
@@ -60,15 +59,9 @@ function normalizeServerConfigurations(config) {
             historyLength:
                 Number.isInteger(entry.historyLength) && entry.historyLength > 0
                     ? entry.historyLength
-                    : 5,
-            default: entry.default === true
+                    : 5
         };
     });
-
-    const defaults = servers.filter(server => server.default);
-    if (defaults.length !== 1) {
-        throw new Error("Exactly one AzuraCast server must have default: true.");
-    }
 
     return servers;
 }
@@ -110,7 +103,7 @@ function loadUserPreferences() {
         };
     });
 
-    const defaultServer = SERVER_CONFIGS.find(server => server.default);
+    const defaultServer = SERVER_CONFIGS[0];
     const activeServerId = configuredIds.has(saved.activeServerId)
         ? saved.activeServerId
         : defaultServer.id;
