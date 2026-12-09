@@ -23,6 +23,27 @@ h1 {
     font-size: 2rem;
 }
 
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+#serverSelect {
+    max-width: min(22rem, 45vw);
+    background: #374151;
+    color: #f9fafb;
+    border: 1px solid #4b5563;
+    border-radius: .5rem;
+    padding: .6rem .75rem;
+    font: inherit;
+}
+
+#serverSelect:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
 .view-controls {
     display: flex;
     gap: .5rem;
@@ -255,6 +276,15 @@ button.active {
         flex-direction: column;
         align-items: flex-start;
         gap: 1rem;
+    }
+
+    .header-controls {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    #serverSelect {
+        max-width: 100%;
     }
 
     #dashboard.compact,
