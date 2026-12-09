@@ -315,12 +315,12 @@ async function loadRequests() {
         const data =
             await response.json();
 
-        requestTotalPages =
-            data.total_pages || 1;
-
         if (serverId !== activeServer.id || requestSession !== requestModalSession || requestStation !== station) {
             return;
         }
+
+        requestTotalPages =
+            data.total_pages || 1;
 
         renderRequests(
             station,
