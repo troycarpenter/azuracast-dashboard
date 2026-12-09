@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="favicon.svg" alt="" width="48" height="48" />
-</p>
+<img src="favicon.svg" alt="" width="100" height="100" />
 
 # AzuraCast Dashboard
 
