@@ -1,15 +1,22 @@
 const DASHBOARD_CONFIG = {
-    // Set this to the base URL of your AzuraCast installation.
-    // Leave it empty when the dashboard is served from the same
-    // origin as AzuraCast.
-    azuracastUrl: "https://demo.azuracast.com",
-
-    // Text shown in the page title and dashboard header.
-    siteTitle: "AzuraCast Demo Server",
-
-    // Initial dashboard layout: "compact" or "full".
-    defaultView: "compact",
-
-    // Number of song-history entries shown in Full view.
-    historyLength: 5
+    servers: [
+        {
+            // Stable identifier. Keep it unchanged if the server URL changes.
+            id: "main-radio",
+            // Leave empty when the dashboard and AzuraCast share an origin.
+            url: "https://radio.example.com",
+            siteTitle: "My Radio Network",
+            defaultView: "compact",
+            historyLength: 5,
+            default: true
+        },
+        {
+            id: "secondary-radio",
+            url: "https://another-radio.example.com",
+            siteTitle: "Another Radio Network",
+            defaultView: "full",
+            historyLength: 10,
+            default: false
+        }
+    ]
 };
