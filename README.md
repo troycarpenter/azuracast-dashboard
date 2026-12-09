@@ -126,6 +126,8 @@ When the dashboard loads, it discovers the stations exposed by the active AzuraC
 
 When the dashboard and AzuraCast are hosted on different origins, the AzuraCast installation must allow the dashboard origin to access the required API endpoints.
 
+The most common problem if CORS is not configured properly is that song requests will not work.
+
 Same-origin deployment is generally the simplest option because it avoids cross-origin API and SSE configuration.
 
 ## Security
