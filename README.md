@@ -118,6 +118,9 @@ In short: keep your current single-server configuration as-is until you need mul
 
 Favicon / branding — swap /favicon.svg and any station-specific styling/colors in the stylesheet if you want branding distinct from the original.
 
+
+If you have a station website, listening page, embedded player, or stream URL but aren't sure which AzuraCast base URL to use, [AzuraCast Server Discovery](https://github.com/troycarpenter/azuracast-server-discovery) can help identify and verify the server URL for your dashboard configuration.
+
 ## Deployment
 
 Serve the repository directory as a normal static website. Make sure `config.js` exists alongside `index.html`, `app.js`, and `style.css`.
