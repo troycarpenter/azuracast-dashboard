@@ -36,8 +36,8 @@ Then edit `config.js`:
 
 ```js
 const DASHBOARD_CONFIG = {
-    azuracastUrl: "https://radio.example.com",
-    siteTitle: "My Radio Network",
+    azuracastUrl: "https://demo.azuracast.com",
+    siteTitle: "Azuracast Demo Server",
     defaultView: "compact",
     historyLength: 5
 };
