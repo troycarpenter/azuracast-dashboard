@@ -51,9 +51,12 @@ h1 {
     gap: .5rem;
 }
 
-button {
+.view-controls button {
     box-sizing: border-box;
     height: 2.4rem;
+}
+
+button {
     background: #374151;
     color: white;
     border: none;
