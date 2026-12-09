@@ -32,7 +32,10 @@ function normalizeServerConfigurations(config) {
         }
         seenIds.add(id);
 
-        const url = typeof entry.url === "string" ? entry.url.trim().replace(/\/+$/, "") : "";
+        if (typeof entry.url !== "string") {
+            throw new Error(`Server "${id}" must define a URL string (use an empty string for same-origin hosting).`);
+        }
+        const url = entry.url.trim().replace(/\/+$/, "");
         if (url) {
             let parsedUrl;
             try {
