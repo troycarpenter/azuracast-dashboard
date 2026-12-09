@@ -8,7 +8,6 @@ const DASHBOARD_CONFIG = {
             siteTitle: "My Radio Network",
             defaultView: "compact",
             historyLength: 5,
-            default: true
         },
         {
             id: "secondary-radio",
@@ -16,7 +15,6 @@ const DASHBOARD_CONFIG = {
             siteTitle: "Another Radio Network",
             defaultView: "full",
             historyLength: 10,
-            default: false
         }
     ]
 };
