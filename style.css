@@ -178,6 +178,15 @@ button.active {
     margin-left: .5rem;
 }
 
+.listener-count {
+    display: inline-block;
+    color: #9ca3af;
+    font-size: .8rem;
+    font-weight: 500;
+    margin-left: .5rem;
+    white-space: nowrap;
+}
+
 .song {
     font-size: 1.15rem;
     font-weight: 600;
