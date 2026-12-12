@@ -359,6 +359,11 @@ function getNowPlaying(station) {
     return station.data?.now_playing || {};
 }
 
+function getListenerCount(station) {
+    const total = station.data?.listeners?.total;
+    return Number.isFinite(total) && total >= 0 ? total : null;
+}
+
 function getNext(station) {
     return station.data?.playing_next?.song || null;
 }
@@ -1080,6 +1085,9 @@ function renderDashboard() {
         const now =
             getNowPlaying(station);
 
+        const listenerCount =
+            getListenerCount(station);
+
         const elapsed =
             computeElapsed(station, index);
 
@@ -1113,6 +1121,7 @@ ${station.name}
 <span class="live">
 ● LIVE
 </span>
+${listenerCount !== null ? `<span class="listener-count" aria-label="${listenerCount} listeners">🎧 ${listenerCount}</span>` : ""}
 </div>
 <div class="song">
 ${song.title || "Unknown"}
